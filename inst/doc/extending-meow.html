@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Extending meow: Writing Your Own Modules</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Extending meow: Writing Your Own
+Modules</h1>
+
+
+
+<p>The whole point of <code>meow</code> is that you can drop your own
+algorithms into a shared simulation harness and compare them, on equal
+footing, against competing methods. This vignette is meant to serve as
+the authoritative reference for the three kinds of modules you can
+write: <strong>data loaders</strong>, <strong>item selection
+functions</strong>, and <strong>parameter update functions</strong>.</p>
+<div id="the-simulation-state" class="section level1">
+<h1>The simulation state</h1>
+<p>A single <code>meow</code> simulation is a conducted with one call to
+<code>meow()</code>, which repeatedly alternates between an item
+selection step and a parameter update step until no further items are
+administered. For speed and flexibility, the simulation state is
+represented internally with <strong>matrices</strong>:</p>
+<table>
+<colgroup>
+<col width="8%" />
+<col width="26%" />
+<col width="65%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Object</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>R</code></td>
+<td>respondents x items matrix</td>
+<td>The (potential) response of every respondent to every item.</td>
+</tr>
+<tr class="even">
+<td><code>admin</code></td>
+<td>respondents x items integer</td>
+<td><code>0</code> if an item has not been administered; a positive
+value if it has.</td>
+</tr>
+<tr class="odd">
+<td><code>pers</code></td>
+<td>data frame</td>
+<td>Person parameter estimates. First column <code>id</code>, then one
+column per parameter.</td>
+</tr>
+<tr class="even">
+<td><code>item</code></td>
+<td>data frame</td>
+<td>Item parameter estimates. First column <code>item</code>, then one
+column per parameter.</td>
+</tr>
+<tr class="odd">
+<td><code>adj_mat</code></td>
+<td>items x items matrix</td>
+<td>Item co-exposure counts (see <code>construct_adj_mat()</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>Two design choices are important to make clear:</p>
+<ul>
+<li><strong>Responses and simulation state are matrices.</strong> The
+full matrix of possible item responses, <code>R</code>, is unchanging
+throughout the simulation. The simulation state, <code>admin</code>,
+functions as a mask for this total response matrix. Items where
+<code>admin == 0</code> have not yet been administered, and items where
+<code>admin &gt; 0</code> have. The positive values in
+<code>admin</code> additionally encode the <strong>order</strong> in
+which items were administered, which order-sensitive algorithms can
+use.</li>
+<li><strong>Parameters are data frames.</strong> This preserves the
+flexibility to carry arbitrary person or item parameters: add a column
+to <code>pers</code> or <code>item</code> and it flows through the
+simulation untouched while still interacting with existing selection and
+update functions.</li>
+</ul>
+<p>If you need to work with long data frames inside your module, call
+<code>meow_long(R, admin)</code> to get the administered responses as an
+<code>id</code>/<code>item</code>/<code>resp</code> data frame, ordered
+by respondent and administration order. While this enables
+<code>tidyverse</code>-style operations, this will likely come at a
+significant efficiency cost.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>R <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>admin <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">0</span><span class="dt">L</span>, <span class="dv">2</span><span class="dt">L</span>, <span class="dv">1</span><span class="dt">L</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">meow_long</span>(R, admin)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt;   id item resp</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co">#&gt; 1  1    1    1</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt; 2  1    2    1</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co">#&gt; 3  2    2    1</span></span></code></pre></div>
+</div>
+<div id="data-loaders" class="section level1">
+<h1>Data loaders</h1>
+<p>A data loader sets up a simulation. It takes any arguments you like
+(passed through <code>data_args</code>) and returns a list with three
+elements:</p>
+<ul>
+<li><code>resp</code>: a long data frame with columns <code>id</code>,
+<code>item</code>, and <code>resp</code>.</li>
+<li><code>pers_tru</code>: true person parameters; first column
+<code>id</code>, then parameter names.</li>
+<li><code>item_tru</code>: true item parameters; first column
+<code>item</code>, then parameter names.</li>
+</ul>
+<p><code>meow()</code> turns <code>resp</code> into the response matrix
+<code>R</code> once, before the loop starts, so the loader’s only job is
+to produce the bank of potential responses and the ground-truth
+parameter values. Below, we implement a data loader that draws
+respondent abilities from two normal distributions. Note the call to
+<code>set.seed(NULL)</code> to clear the seed before item selection and
+parameter updates.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>data_two_groups <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">N_per_group =</span> <span class="dv">50</span>, <span class="at">N_items =</span> <span class="dv">40</span>, <span class="at">data_seed =</span> <span class="dv">1</span>) {</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="fu">set.seed</span>(data_seed)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  N <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> N_per_group</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  theta <span class="ot">&lt;-</span> <span class="fu">c</span>(stats<span class="sc">::</span><span class="fu">rnorm</span>(N_per_group, <span class="sc">-</span><span class="fl">0.5</span>), stats<span class="sc">::</span><span class="fu">rnorm</span>(N_per_group, <span class="fl">0.5</span>))</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  b <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">rnorm</span>(N_items)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  pers_tru <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">id =</span> <span class="fu">seq_len</span>(N), <span class="at">theta =</span> theta)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  item_tru <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">item =</span> <span class="fu">seq_len</span>(N_items), <span class="at">b =</span> b, <span class="at">a =</span> <span class="dv">1</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  p <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">plogis</span>(<span class="fu">outer</span>(theta, b, <span class="st">&quot;-&quot;</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  resp_mat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(stats<span class="sc">::</span><span class="fu">rbinom</span>(<span class="fu">length</span>(p), <span class="dv">1</span>, p), <span class="at">nrow =</span> N)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  resp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>    <span class="at">id =</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(N), <span class="at">each =</span> N_items),</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>    <span class="at">item =</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(N_items), <span class="at">times =</span> N),</span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>    <span class="at">resp =</span> <span class="fu">as.vector</span>(<span class="fu">t</span>(resp_mat))</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>  )</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>  <span class="fu">set.seed</span>(<span class="cn">NULL</span>)</span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">resp =</span> resp, <span class="at">pers_tru =</span> pers_tru, <span class="at">item_tru =</span> item_tru)</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>}</span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="fu">str</span>(<span class="fu">data_two_groups</span>(<span class="at">N_per_group =</span> <span class="dv">3</span>, <span class="at">N_items =</span> <span class="dv">4</span>), <span class="at">max.level =</span> <span class="dv">1</span>)</span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; List of 3</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt;  $ resp    :&#39;data.frame&#39;:    24 obs. of  3 variables:</span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt;  $ pers_tru:&#39;data.frame&#39;:    6 obs. of  2 variables:</span></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt;  $ item_tru:&#39;data.frame&#39;:    4 obs. of  3 variables:</span></span></code></pre></div>
+<p>Reserved argument names a loader must <strong>not</strong> use are
+the ones the harness supplies to the other modules: <code>pers</code>,
+<code>item</code>, <code>R</code>, <code>admin</code>,
+<code>adj_mat</code>, and <code>select_seed</code>.</p>
+</div>
+<div id="item-selection-functions" class="section level1">
+<h1>Item selection functions</h1>
+<p>An item selection function decides which item to administer next. The
+standard signature is</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>select_fun <span class="ot">&lt;-</span> <span class="cf">function</span>(pers, item, R, admin, adj_mat, ...) { ... }</span></code></pre></div>
+<p>and it returns an <strong>administration matrix</strong> with the
+cells that correspond to newly chosen items marked non-zero. You only
+need to <em>add</em> items; the harness records the administration order
+for you, so setting a cell to <code>TRUE</code> or <code>1</code> is
+enough. Leave previously administered cells as they were. To stop
+administering items (a stopping rule), simply return <code>admin</code>
+unchanged — the simulation halts when an iteration adds nothing.</p>
+<p>Here we present a complete custom selector that administers the
+easiest remaining item to each respondent, seeding the first five items
+in the bank on the first iteration:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>select_easiest <span class="ot">&lt;-</span> <span class="cf">function</span>(pers, item, R, admin, <span class="at">adj_mat =</span> <span class="cn">NULL</span>) {</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">any</span>(admin <span class="sc">!=</span> <span class="dv">0</span>)) {       <span class="co"># first iteration: seed five items</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>    admin[, <span class="fu">seq_len</span>(<span class="fu">min</span>(<span class="dv">5</span>, <span class="fu">ncol</span>(admin)))] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>    <span class="fu">return</span>(admin)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  }</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  difficulty <span class="ot">&lt;-</span> item<span class="sc">$</span>b</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">which</span>(<span class="fu">rowSums</span>(admin <span class="sc">==</span> <span class="dv">0</span>) <span class="sc">&gt;</span> <span class="dv">0</span>)) {</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>    remaining <span class="ot">&lt;-</span> <span class="fu">which</span>(admin[i, ] <span class="sc">==</span> <span class="dv">0</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>    pick <span class="ot">&lt;-</span> remaining[<span class="fu">which.min</span>(difficulty[remaining])]</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>    admin[i, pick] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>  }</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>  admin</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>}</span></code></pre></div>
+<p>A few tools we use that may be helpful to designing your own
+selection functions:</p>
+<ul>
+<li><code>admin[i, ] == 0</code> gives the pool of unadministered items
+for respondent <code>i</code>.</li>
+<li><code>rowSums(admin == 0) &gt; 0</code> identifies respondents who
+still have items they have not yet responded to.</li>
+<li>Setting <code>admin[i, pick] &lt;- 1L</code> administers item
+<code>pick</code> to respondent <code>i</code>.</li>
+</ul>
+<p>If you prefer to compute on long data,
+<code>meow_long(R, admin)</code> is always available (but
+discouraged).</p>
+</div>
+<div id="parameter-update-functions" class="section level1">
+<h1>Parameter update functions</h1>
+<p>A parameter update function re-estimates parameters from the
+administered responses. Its signature is</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>update_fun <span class="ot">&lt;-</span> <span class="cf">function</span>(pers, item, R, admin, ...) { ... }</span></code></pre></div>
+<p>and it returns a list with two elements, <code>pers</code> and
+<code>item</code>, the updated data frames of parameter estimates. The
+administered responses are <code>R[admin != 0]</code>, and their
+respondent and item indices can be found from
+<code>which(admin != 0, arr.ind = TRUE)</code>.</p>
+<p>This custom updater nudges each ability toward the current proportion
+correct, without touching any item parameters:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>update_pct_correct <span class="ot">&lt;-</span> <span class="cf">function</span>(pers, item, R, admin, <span class="at">rate =</span> <span class="fl">0.5</span>) {</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  idx <span class="ot">&lt;-</span> <span class="fu">which</span>(admin <span class="sc">!=</span> <span class="dv">0</span>, <span class="at">arr.ind =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  person <span class="ot">&lt;-</span> idx[, <span class="dv">1</span>]</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  resp <span class="ot">&lt;-</span> R[idx]</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  pct <span class="ot">&lt;-</span> <span class="fu">tapply</span>(resp, person, mean)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  target <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">qlogis</span>(<span class="fu">pmin</span>(<span class="fu">pmax</span>(pct, <span class="fl">0.02</span>), <span class="fl">0.98</span>)) <span class="co"># logit of proportion</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  pers<span class="sc">$</span>theta[<span class="fu">as.integer</span>(<span class="fu">names</span>(target))] <span class="ot">&lt;-</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>    (<span class="dv">1</span> <span class="sc">-</span> rate) <span class="sc">*</span> pers<span class="sc">$</span>theta[<span class="fu">as.integer</span>(<span class="fu">names</span>(target))] <span class="sc">+</span> rate <span class="sc">*</span> target</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">pers =</span> pers, <span class="at">item =</span> item)</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+<div id="putting-it-together" class="section level1">
+<h1>Putting it together</h1>
+<p>Custom modules plug into <code>meow()</code> exactly like the bundled
+ones. Extra arguments are passed through <code>select_args</code>,
+<code>update_args</code>, and <code>data_args</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="fu">meow</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="at">select_fun  =</span> select_easiest,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">update_fun  =</span> update_pct_correct,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">data_loader =</span> data_two_groups,</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">data_args   =</span> <span class="fu">list</span>(<span class="at">N_per_group =</span> <span class="dv">25</span>, <span class="at">N_items =</span> <span class="dv">20</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="at">update_args =</span> <span class="fu">list</span>(<span class="at">rate =</span> <span class="fl">0.3</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="at">fix         =</span> <span class="st">&quot;item&quot;</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>)</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="fu">head</span>(sim<span class="sc">$</span>results[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt;   iter pers_theta_1_est pers_theta_2_est pers_theta_3_est</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt; 1    1        0.1216395       -0.1216395      -0.12163953</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt; 2    2        0.2930918       -0.2930918      -0.08514767</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt; 3    3        0.2914689       -0.4800515      -0.14590799</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt; 4    4        0.3572759       -0.4892837      -0.25538328</span></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt; 5    5        0.3170362       -0.4094417      -0.38671245</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt; 6    6        0.2219253       -0.4082487      -0.39233825</span></span></code></pre></div>
+<p>The output object has the same shape no matter which modules you use:
+a <code>results</code> data frame (one row per iteration, an
+<code>est</code> and <code>bias</code> column for each parameter), a
+list of adjacency matrices in <code>adj_mats</code>, and the true
+parameters in <code>pers_tru</code> and <code>item_tru</code>. That
+consistency is what lets you reuse analysis and plotting code across
+studies; see <code>vignette(&quot;intro-viz&quot;)</code>.</p>
+</div>
+<div id="checklist" class="section level1">
+<h1>Checklist</h1>
+<ul>
+<li>Data loaders return <code>list(resp, pers_tru, item_tru)</code> with
+long <code>resp</code>.</li>
+<li>Item selection functions take
+<code>(pers, item, R, admin, adj_mat, ...)</code> and return an
+administration matrix with new cells marked non-zero.</li>
+<li>Parameter update functions take
+<code>(pers, item, R, admin, ...)</code> and return
+<code>list(pers, item)</code>.</li>
+<li>Use <code>admin != 0</code> (or <code>meow_administered()</code>)
+for the administered mask, and <code>meow_long()</code> if you want long
+data frames.</li>
+<li>Do not attempt to un-administer items.</li>
+<li>Implement stopping rules by declining to administer additional items
+for completed individuals. Once <code>admin</code> doesn’t change
+between iterations, the simulation will terminate.</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

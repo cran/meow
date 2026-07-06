@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Data Loaders</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Data Loaders</h1>
+
+
+
+<p>The <code>meow</code> framework is built around a central function,
+<code>meow()</code>. This function relies on three other ingredients to
+build your simulation:</p>
+<ol style="list-style-type: decimal">
+<li>A <em>data loader</em> that either loads or generates the data to
+simulate on.</li>
+<li>An <em>item selection function</em> that selects the next item for
+each respondent.</li>
+<li>A <em>parameter update function</em> that updates the internal
+person and item parameters.</li>
+</ol>
+<p>This vignette covers data loaders: what they are, how to use the
+bundled ones, and how to write your own.</p>
+<div id="what-a-data-loader-returns" class="section level1">
+<h1>What a data loader returns</h1>
+<p>A data loader returns a list with three named components:
+<code>resp</code>, <code>pers_tru</code>, and <code>item_tru</code>. The
+simplest loader, <code>data_existing()</code>, just reads them from
+files:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>data_existing <span class="ot">&lt;-</span> <span class="cf">function</span>(resp_path, pers_path, item_path) {</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  <span class="fu">list</span>(</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>    <span class="at">resp =</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(resp_path),</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>    <span class="at">pers_tru =</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(pers_path),</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>    <span class="at">item_tru =</span> utils<span class="sc">::</span><span class="fu">read.csv</span>(item_path)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  )</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>}</span></code></pre></div>
+<div id="the-resp-object" class="section level3">
+<h3>The <code>resp</code> object</h3>
+<p><code>resp</code> is a long-form data frame of item responses with
+three numeric columns, aligned to the standard used by the <a href="https://itemresponsewarehouse.org/">Item Response Warehouse</a>:
+<code>id</code> (a 1-indexed respondent identifier), <code>item</code>
+(a 1-indexed item identifier), and <code>resp</code> (the response <span class="math inline">\(x_{ij}\)</span>, with <span class="math inline">\(x_{ij} \in \{0, 1\}\)</span> for dichotomous
+items). <code>meow()</code> converts this long table into a
+respondent-by-item matrix once, before the simulation loop.</p>
+</div>
+<div id="the-pers_tru-object" class="section level3">
+<h3>The <code>pers_tru</code> object</h3>
+<p><code>pers_tru</code> is a data frame of true person parameters. Its
+first column, <code>id</code>, identifies respondents; the remaining
+columns are parameters (e.g. <code>theta</code>). Using a data frame
+lets you add parameters — for instance, extra dimensions for a
+multidimensional model — without changing the framework.</p>
+</div>
+<div id="the-item_tru-object" class="section level3">
+<h3>The <code>item_tru</code> object</h3>
+<p><code>item_tru</code> is a data frame of true item parameters, with
+<code>item</code> as its first column followed by parameter columns such
+as <code>b</code> (difficulty) and <code>a</code> (discrimination). As
+with person parameters, you can add columns freely.</p>
+</div>
+<div id="function-arguments" class="section level2">
+<h2>Function arguments</h2>
+<p>A data loader is the first thing <code>meow()</code> calls, so it has
+no required arguments — it may take whatever you pass through
+<code>data_args</code>. The only names to avoid are those the harness
+supplies to the other modules: <code>pers</code>, <code>item</code>,
+<code>R</code>, <code>admin</code>, <code>adj_mat</code>, and
+<code>select_seed</code>.</p>
+</div>
+</div>
+<div id="the-bundled-1pl-loader" class="section level1">
+<h1>The bundled 1PL loader</h1>
+<p><code>data_simple_1pl()</code> generates data from a 1PL model with
+standard-normal abilities and difficulties:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>data_simple_1pl <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">N_persons =</span> <span class="dv">100</span>, <span class="at">N_items =</span> <span class="dv">50</span>, <span class="at">data_seed =</span> <span class="dv">242424</span>) {</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="fu">set.seed</span>(data_seed)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  pers_tru <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">id =</span> <span class="dv">1</span><span class="sc">:</span>N_persons, <span class="at">theta =</span> stats<span class="sc">::</span><span class="fu">rnorm</span>(N_persons))</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  item_tru <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">item =</span> <span class="dv">1</span><span class="sc">:</span>N_items, <span class="at">b =</span> stats<span class="sc">::</span><span class="fu">rnorm</span>(N_items), <span class="at">a =</span> <span class="dv">1</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  theta_mat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(pers_tru<span class="sc">$</span>theta, N_persons, N_items)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  diff_mat  <span class="ot">&lt;-</span> <span class="fu">matrix</span>(item_tru<span class="sc">$</span>b, N_persons, N_items, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  p <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">plogis</span>(theta_mat <span class="sc">-</span> diff_mat)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  resp_mat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(stats<span class="sc">::</span><span class="fu">rbinom</span>(<span class="fu">length</span>(p), <span class="dv">1</span>, p), N_persons, N_items)</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  resp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>    <span class="at">id =</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(N_persons), <span class="at">each =</span> N_items),</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>    <span class="at">item =</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(N_items), <span class="at">times =</span> N_persons),</span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>    <span class="at">resp =</span> <span class="fu">as.vector</span>(<span class="fu">t</span>(resp_mat))</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>  )</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>  <span class="fu">set.seed</span>(<span class="cn">NULL</span>)</span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">resp =</span> resp, <span class="at">pers_tru =</span> pers_tru, <span class="at">item_tru =</span> item_tru)</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>}</span></code></pre></div>
+<p>It draws abilities <span class="math inline">\(\theta_i \sim
+\mathcal{N}(0, 1)\)</span> and difficulties <span class="math inline">\(b_j \sim \mathcal{N}(0, 1)\)</span>, then
+generates responses from the 1PL item response function <span class="math display">\[P(x_{ij} = 1 \mid \theta_i) = \frac{1}{1 +
+e^{-(\theta_i - b_j)}}.\]</span></p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">data_simple_1pl</span>(<span class="at">N_persons =</span> <span class="dv">6</span>, <span class="at">N_items =</span> <span class="dv">4</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">str</span>(data, <span class="at">max.level =</span> <span class="dv">1</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; List of 3</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt;  $ resp    :&#39;data.frame&#39;:    24 obs. of  3 variables:</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt;  $ pers_tru:&#39;data.frame&#39;:    6 obs. of  2 variables:</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;  $ item_tru:&#39;data.frame&#39;:    4 obs. of  3 variables:</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="fu">head</span>(data<span class="sc">$</span>resp)</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt;   id item resp</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; 1  1    1    1</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; 2  1    2    0</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; 3  1    3    1</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; 4  1    4    0</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; 5  2    1    0</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; 6  2    2    0</span></span></code></pre></div>
+</div>
+<div id="a-note-on-random-seeds" class="section level1">
+<h1>A note on random seeds</h1>
+<p>If your data loader uses random number generation and accepts a seed
+for reproducibility, <strong>clear the seed at the end</strong> with
+<code>set.seed(NULL)</code>. Otherwise the seed persists into the rest
+of the simulation and makes the downstream item selection and parameter
+updates deterministic, which will prevent you from comparing multiple
+stochastic runs on the same data set.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
